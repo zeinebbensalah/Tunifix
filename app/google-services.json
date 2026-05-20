@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1011239136158",
+    "project_id": "tunifix-prod-6b550",
+    "storage_bucket": "tunifix-prod-6b550.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1011239136158:android:f32bf3d9e845ea1eb5848f",
+        "android_client_info": {
+          "package_name": "com.tunifix.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1011239136158-2mfg33m50miqd0qbjj4rqqvsac6ugsi3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tunifix.app",
+            "certificate_hash": "d50fe11ff81119d17419dd6f3f0d5446035785f2"
+          }
+        },
+        {
+          "client_id": "1011239136158-a86o4h3mmmebr4e2h3pn286i9ct9rd1l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDvSW4P5Ny7Eme9P14pml7YAaKD9VdPrT0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1011239136158-a86o4h3mmmebr4e2h3pn286i9ct9rd1l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
