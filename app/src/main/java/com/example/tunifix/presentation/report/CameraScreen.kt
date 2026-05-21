@@ -16,54 +16,94 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import java.io.File
 
 @Composable
 fun CameraScreen(onPhotoCaptured: (Uri) -> Unit) {
+
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
 
+    fun createFile(): Uri {
+        val file = File(
+            context.getExternalFilesDir(null),
+            "photo_${System.currentTimeMillis()}.jpg"
+        )
+
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+    }
+
     Box(Modifier.fillMaxSize()) {
+
         AndroidView(
             factory = { ctx ->
+
                 val previewView = PreviewView(ctx)
+
                 cameraProviderFuture.addListener({
+
                     val provider = cameraProviderFuture.get()
+
                     val preview = Preview.Builder().build().also {
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
+
                     imageCapture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build()
+
                     provider.unbindAll()
+
                     provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,
                         imageCapture
                     )
+
                 }, ContextCompat.getMainExecutor(ctx))
+
                 previewView
             },
             modifier = Modifier.fillMaxSize()
         )
+
         Button(
             onClick = {
-                val file = File(
-                    context.externalCacheDir,
-                    "photo_${System.currentTimeMillis()}.jpg"
-                )
+
+                val imageCapture = imageCapture ?: return@Button
+                val file = File(context.cacheDir, "photo_${System.currentTimeMillis()}.jpg")
+
                 val outputOptions = ImageCapture.OutputFileOptions.Builder(file).build()
-                imageCapture?.takePicture(
+
+                imageCapture.takePicture(
                     outputOptions,
                     ContextCompat.getMainExecutor(context),
                     object : ImageCapture.OnImageSavedCallback {
+
                         override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                            onPhotoCaptured(Uri.fromFile(file))
+
+                            // ✅ FIX: use FileProvider URI (NOT Uri.fromFile)
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.provider",
+                                file
+                            )
+
+                            onPhotoCaptured(uri)
                         }
-                        override fun onError(exc: ImageCaptureException) {}
+
+                        override fun onError(exc: ImageCaptureException) {
+                            exc.printStackTrace()
+                        }
                     }
                 )
             },

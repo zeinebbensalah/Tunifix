@@ -17,28 +17,52 @@ class ReportViewModel(
     private val repo: IncidentRepository = IncidentRepository()
 ) : BaseViewModel() {
 
+    // ─────────────────────────────────────────────
+    // NORMAL REPORT (SAFE VERSION)
+    // ─────────────────────────────────────────────
     fun submit(incident: Incident, photoUri: Uri) = viewModelScope.launch {
         setLoading()
-        repo.uploadReport(incident, photoUri)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Upload failed") }
+
+        try {
+            val safeIncident = incident.copy(
+                latitude = incident.latitude,
+                longitude = incident.longitude
+            )
+
+            repo.uploadReport(safeIncident, photoUri)
+                .onSuccess { setSuccess() }
+                .onFailure { setError(it.message ?: "Upload failed") }
+
+        } catch (e: Exception) {
+            setError(e.message ?: "Unexpected error")
+        }
     }
 
+    // ─────────────────────────────────────────────
+    // SOS REPORT (GOOD - KEEP THIS)
+    // ─────────────────────────────────────────────
     fun sendSosReport(context: Context) = viewModelScope.launch {
         setLoading()
-        val location = LocationHelper(context).getCurrentLocation()
-        val uid = Firebase.auth.currentUser?.uid ?: return@launch
-        val incident = Incident(
-            type = IncidentType.OTHER,
-            severity = Severity.HIGH,
-            description = "[SOS] Emergency report",
-            latitude = location?.latitude ?: 0.0,
-            longitude = location?.longitude ?: 0.0,
-            reportedBy = uid
-        )
-        val placeholderUri = Uri.EMPTY
-        repo.uploadReport(incident, placeholderUri)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "SOS failed") }
+
+        try {
+            val location = LocationHelper(context).getCurrentLocation()
+            val uid = Firebase.auth.currentUser?.uid ?: return@launch
+
+            val incident = Incident(
+                type = IncidentType.OTHER,
+                severity = Severity.HIGH,
+                description = "[SOS] Emergency report",
+                latitude = location?.latitude ?: 0.0,
+                longitude = location?.longitude ?: 0.0,
+                reportedBy = uid
+            )
+
+            repo.uploadReport(incident, Uri.EMPTY)
+                .onSuccess { setSuccess() }
+                .onFailure { setError(it.message ?: "SOS failed") }
+
+        } catch (e: Exception) {
+            setError(e.message ?: "SOS error")
+        }
     }
 }

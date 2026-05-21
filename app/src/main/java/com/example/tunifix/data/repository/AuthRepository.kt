@@ -13,43 +13,34 @@ class AuthRepository {
     private val auth = Firebase.auth
     private val firestore = Firebase.firestore
 
-    suspend fun loginEmail(
-        email: String,
-        password: String
-    ): Result<Unit> {
+    // ─────────────────────────────────────────────
+    // LOGIN EMAIL
+    // ─────────────────────────────────────────────
+    suspend fun loginEmail(email: String, password: String): Result<Unit> {
         return try {
-
-            auth.signInWithEmailAndPassword(email, password)
-                .await()
-
+            auth.signInWithEmailAndPassword(email, password).await()
             Result.success(Unit)
-
         } catch (e: Exception) {
-
             Result.failure(e)
         }
     }
 
-    suspend fun registerEmail(
-        email: String,
-        password: String
-    ): Result<Unit> {
-
+    // ─────────────────────────────────────────────
+    // REGISTER EMAIL (FIXED → RETURNS UID)
+    // ─────────────────────────────────────────────
+    suspend fun registerEmail(email: String, password: String): Result<String> {
         return try {
 
-            val result =
-                auth.createUserWithEmailAndPassword(
-                    email,
-                    password
-                ).await()
+            val result = auth.createUserWithEmailAndPassword(email, password).await()
 
             val firebaseUser = result.user
-                ?: return Result.failure(
-                    Exception("User is null")
-                )
+                ?: return Result.failure(Exception("User is null"))
 
+            val uid = firebaseUser.uid   // ✅ IMPORTANT FIX
+
+            // Create Firestore user
             val user = TunifixUser(
-                uid = firebaseUser.uid,
+                uid = uid,
                 displayName = email.substringBefore("@"),
                 email = email,
                 role = UserRole.CITIZEN,
@@ -60,68 +51,54 @@ class AuthRepository {
             )
 
             firestore.collection("users")
-                .document(firebaseUser.uid)
+                .document(uid)
                 .set(user)
                 .await()
 
-            Result.success(Unit)
+            Result.success(uid)   // ✅ RETURN UID (FIX)
 
         } catch (e: Exception) {
-
             Result.failure(e)
         }
     }
 
-    suspend fun loginGoogle(
-        idToken: String
-    ): Result<Unit> {
-
+    // ─────────────────────────────────────────────
+    // GOOGLE LOGIN
+    // ─────────────────────────────────────────────
+    suspend fun loginGoogle(idToken: String): Result<Unit> {
         return try {
 
-            val credential =
-                GoogleAuthProvider.getCredential(
-                    idToken,
-                    null
-                )
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
 
-            auth.signInWithCredential(credential)
-                .await()
+            auth.signInWithCredential(credential).await()
 
             Result.success(Unit)
 
         } catch (e: Exception) {
-
             Result.failure(e)
         }
     }
 
+    // ─────────────────────────────────────────────
+    // ANONYMOUS LOGIN
+    // ─────────────────────────────────────────────
     suspend fun loginAnonymous(): Result<Unit> {
-
         return try {
-
             auth.signInAnonymously().await()
-
             Result.success(Unit)
-
         } catch (e: Exception) {
-
             Result.failure(e)
         }
     }
 
-    suspend fun resetPassword(
-        email: String
-    ): Result<Unit> {
-
+    // ─────────────────────────────────────────────
+    // RESET PASSWORD
+    // ─────────────────────────────────────────────
+    suspend fun resetPassword(email: String): Result<Unit> {
         return try {
-
-            auth.sendPasswordResetEmail(email)
-                .await()
-
+            auth.sendPasswordResetEmail(email).await()
             Result.success(Unit)
-
         } catch (e: Exception) {
-
             Result.failure(e)
         }
     }

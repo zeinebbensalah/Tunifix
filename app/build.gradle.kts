@@ -3,14 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.gms.google-services")
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    // REMOVED: secrets-gradle-plugin (no longer needed — no Google Maps API key)
 }
 
-android {
-    defaultConfig {
-        manifestPlaceholders["MAPS_API_KEY"] = project.findProperty("MAPS_API_KEY") ?: ""
-    }
-}
+// REMOVED: the duplicate android { manifestPlaceholders["MAPS_API_KEY"] } block that caused
+// "android block declared twice" build error.
 
 android {
     namespace = "com.tunifix.app"
@@ -70,10 +67,12 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     implementation("com.google.firebase:firebase-analytics-ktx")
 
-    // ── Google Maps ─────────────────────────
-    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    // ── OSMDroid (FREE map — no API key or billing needed) ──
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
+    // REMOVED: play-services-maps, maps-compose (Google Maps → replaced by OSMDroid)
+
+    // ── Location (still needed for GPS, no billing required) ──
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("com.google.maps.android:maps-compose:4.4.1")
 
     // ── CameraX ─────────────────────────────
     implementation("androidx.camera:camera-core:1.3.3")
@@ -91,6 +90,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // ── OSMDroid inside Compose via AndroidView ──
+    implementation("androidx.compose.ui:ui-viewbinding")
 
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.activity:activity-compose:1.9.3")

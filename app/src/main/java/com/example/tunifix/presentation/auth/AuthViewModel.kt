@@ -11,38 +11,76 @@ class AuthViewModel(
 
     fun loginEmail(email: String, password: String) = viewModelScope.launch {
         setLoading()
+
         repo.loginEmail(email, password)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Login failed") }
+            .onSuccess {
+                setSuccess()
+            }
+            .onFailure {
+                setError(it.message ?: "Login failed")
+            }
     }
 
-    fun registerEmail(email: String, password: String) = viewModelScope.launch {
+    // ✅ FIXED: now returns UID to UI layer
+    fun registerEmail(
+        email: String,
+        password: String,
+        onSuccess: (String) -> Unit
+    ) = viewModelScope.launch {
+
         setLoading()
+
         repo.registerEmail(email, password)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Registration failed") }
+            .onSuccess { uid ->
+
+                setSuccess()
+
+                // IMPORTANT: pass UID to UI so Firestore user can be created
+                onSuccess(uid)
+            }
+            .onFailure {
+                setError(it.message ?: "Registration failed")
+            }
     }
 
     fun loginGoogle(idToken: String) = viewModelScope.launch {
         setLoading()
+
         repo.loginGoogle(idToken)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Google login failed") }
+            .onSuccess {
+                setSuccess()
+            }
+            .onFailure {
+                setError(it.message ?: "Google login failed")
+            }
     }
 
     fun loginAnonymous() = viewModelScope.launch {
         setLoading()
+
         repo.loginAnonymous()
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Anonymous login failed") }
+            .onSuccess {
+                setSuccess()
+            }
+            .onFailure {
+                setError(it.message ?: "Anonymous login failed")
+            }
     }
 
     fun resetPassword(email: String) = viewModelScope.launch {
         setLoading()
+
         repo.resetPassword(email)
-            .onSuccess { setSuccess() }
-            .onFailure { setError(it.message ?: "Reset failed") }
+            .onSuccess {
+                setSuccess()
+            }
+            .onFailure {
+                setError(it.message ?: "Reset failed")
+            }
     }
 
-    fun logout() = repo.logout()
+    fun logout() {
+        repo.logout()
+        setIdle() // optional but better UX
+    }
 }
