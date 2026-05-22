@@ -1,6 +1,9 @@
 package com.tunifix.app.presentation.report
 
+import android.Manifest
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -17,16 +20,66 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.tunifix.app.util.PermissionHelper
 import java.io.File
 
 @Composable
-fun CameraScreen(onPhotoCaptured: (Uri) -> Unit) {
+fun CameraScreen(onPhotoCaptured: (Uri) -> Unit, onPermissionDenied: () -> Unit = {}) {
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
 
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
+    var cameraPermissionGranted by remember { 
+        mutableStateOf(PermissionHelper.hasCameraPermission(context))
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        cameraPermissionGranted = isGranted
+        if (!isGranted) {
+            onPermissionDenied()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!cameraPermissionGranted) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    if (!cameraPermissionGranted) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Camera Permission Required",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+                Text(
+                    "This app needs camera access to capture incident photos.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+                Button(
+                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
+                ) {
+                    Text("Grant Permission")
+                }
+            }
+        }
+        return
+    }
 
     fun createFile(): Uri {
         val file = File(
@@ -80,7 +133,12 @@ fun CameraScreen(onPhotoCaptured: (Uri) -> Unit) {
             onClick = {
 
                 val imageCapture = imageCapture ?: return@Button
-                val file = File(context.cacheDir, "photo_${System.currentTimeMillis()}.jpg")
+                // Use external files directory (more persistent than cache)
+                val photoDir = context.getExternalFilesDir("photos") ?: return@Button
+                if (!photoDir.exists()) {
+                    photoDir.mkdirs()
+                }
+                val file = File(photoDir, "photo_${System.currentTimeMillis()}.jpg")
 
                 val outputOptions = ImageCapture.OutputFileOptions.Builder(file).build()
 

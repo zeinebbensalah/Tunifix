@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,6 +22,14 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val properties = Properties()
+        val localPropertiesFile = project.rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            properties.load(localPropertiesFile.inputStream())
+        }
+        val geminiApiKey = properties.getProperty("gemini.api.key") ?: ""
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
 
         vectorDrawables {
             useSupportLibrary = true
@@ -110,6 +120,12 @@ dependencies {
 
     // ── Image loading ───────────────────────
     implementation("io.coil-kt:coil-compose:2.6.0")
+
+    // ── ML Kit Image Labeling ───────────────
+    implementation("com.google.mlkit:image-labeling:17.0.7")
+
+    // ── Google Gemini API ────────────────────
+    implementation("com.google.ai.client.generativeai:generativeai:0.7.0")
 
     // ── CSV ─────────────────────────────────
     implementation("com.opencsv:opencsv:5.9")

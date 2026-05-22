@@ -1,10 +1,11 @@
 package com.tunifix.app.service
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.ContextCompat
 import com.google.android.gms.location.*
+import com.tunifix.app.util.PermissionHelper
 
 class GeofenceService(private val context: Context) {
 
@@ -18,8 +19,13 @@ class GeofenceService(private val context: Context) {
         )
     }
 
-    @SuppressLint("MissingPermission")
     fun addGeofence(lat: Double, lng: Double, radiusM: Float, reqId: String) {
+        // Check permission before adding geofence
+        if (!PermissionHelper.hasLocationPermission(context)) {
+            android.util.Log.w("GeofenceService", "Location permission not granted, cannot add geofence")
+            return
+        }
+
         val geofence = Geofence.Builder()
             .setRequestId(reqId)
             .setCircularRegion(lat, lng, radiusM)
@@ -32,10 +38,28 @@ class GeofenceService(private val context: Context) {
             .addGeofence(geofence)
             .build()
 
-        client.addGeofences(request, geofencePendingIntent)
+        try {
+            if (ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                client.addGeofences(request, geofencePendingIntent)
+            }
+        } catch (e: SecurityException) {
+            android.util.Log.e("GeofenceService", "SecurityException adding geofence: ${e.message}")
+        } catch (e: Exception) {
+            android.util.Log.e("GeofenceService", "Error adding geofence: ${e.message}")
+        }
     }
 
     fun removeGeofence(reqId: String) {
-        client.removeGeofences(listOf(reqId))
+        try {
+            client.removeGeofences(listOf(reqId))
+        } catch (e: SecurityException) {
+            android.util.Log.e("GeofenceService", "SecurityException removing geofence: ${e.message}")
+        } catch (e: Exception) {
+            android.util.Log.e("GeofenceService", "Error removing geofence: ${e.message}")
+        }
     }
 }

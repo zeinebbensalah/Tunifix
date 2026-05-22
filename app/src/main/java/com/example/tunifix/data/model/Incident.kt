@@ -32,7 +32,22 @@ data class Incident(
     var isFake: Boolean = false,
 
     // ✔ NEVER nullable for Firestore arrays (prevents runtime mapping issues)
-    var upvotedBy: List<String> = emptyList()
+    var upvotedBy: List<String> = emptyList(),
+
+    // ── AI Fields ───────────────────────────
+    var aiConfidence: Float = 0f,
+
+    var aiDetectedType: String? = null,
+
+    var fraudScore: Float = 0f,
+
+    var isDuplicate: Boolean = false,
+
+    var duplicateOfId: String? = null,
+
+    var duplicateSimilarity: Float = 0f,
+
+    var isSos: Boolean = false
 )
 
 enum class IncidentType {

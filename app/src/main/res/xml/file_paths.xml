@@ -9,4 +9,8 @@
         name="external_images"
         path="." />
 
+    <external-files-path
+        name="photos"
+        path="photos" />
+
 </paths>

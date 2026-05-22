@@ -37,5 +37,16 @@ object PermissionHelper {
         hasPermission(context, Manifest.permission.CAMERA)
 
     fun hasLocationPermission(context: Context) =
-        hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ||
+        hasPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    fun getMissingPermissions(context: Context, permissions: Array<String>): Array<String> {
+        return permissions.filter { !hasPermission(context, it) }.toTypedArray()
+    }
+
+    fun getMissingCameraPermissions(context: Context): Array<String> =
+        getMissingPermissions(context, CAMERA_PERMISSIONS)
+
+    fun getMissingLocationPermissions(context: Context): Array<String> =
+        getMissingPermissions(context, LOCATION_PERMISSIONS)
 }

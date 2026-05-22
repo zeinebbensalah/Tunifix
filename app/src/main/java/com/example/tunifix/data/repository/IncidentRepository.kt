@@ -110,4 +110,92 @@ class IncidentRepository {
                 .delete()
                 .await()
         }
+
+    // ─────────────────────────────────────────────
+    // AI: GET RECENT INCIDENTS (for duplicate detection)
+    // ─────────────────────────────────────────────
+    suspend fun getRecentIncidents(limitMinutes: Int = 30): Result<List<Incident>> =
+        runCatching {
+            val cutoffTime = System.currentTimeMillis() - (limitMinutes * 60 * 1000)
+            db.collection(Constants.INCIDENTS_COLLECTION)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(100)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toObject(Incident::class.java) }
+                .filter { it.timestamp.toDate().time > cutoffTime }
+        }
+
+    // ─────────────────────────────────────────────
+    // AI: GET USER REPORT HISTORY (for fraud detection)
+    // ─────────────────────────────────────────────
+    suspend fun getUserReportCount(userId: String): Result<Int> =
+        runCatching {
+            val snapshot = db.collection(Constants.INCIDENTS_COLLECTION)
+                .whereEqualTo("reportedBy", userId)
+                .get()
+                .await()
+            snapshot.size()
+        }
+
+    suspend fun getUserRecentReports(userId: String, limitMinutes: Int = 60): Result<List<Incident>> =
+        runCatching {
+            val cutoffTime = System.currentTimeMillis() - (limitMinutes * 60 * 1000)
+            db.collection(Constants.INCIDENTS_COLLECTION)
+                .whereEqualTo("reportedBy", userId)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toObject(Incident::class.java) }
+                .filter { it.timestamp.toDate().time > cutoffTime }
+        }
+
+    // ─────────────────────────────────────────────
+    // AI: UPDATE AI FIELDS
+    // ─────────────────────────────────────────────
+    suspend fun updateAIFields(
+        incidentId: String,
+        aiConfidence: Float,
+        aiDetectedType: String,
+        fraudScore: Float,
+        isDuplicate: Boolean,
+        duplicateOfId: String?,
+        duplicateSimilarity: Float
+    ): Result<Unit> = runCatching {
+        db.collection(Constants.INCIDENTS_COLLECTION)
+            .document(incidentId)
+            .update(
+                "aiConfidence", aiConfidence,
+                "aiDetectedType", aiDetectedType,
+                "fraudScore", fraudScore,
+                "isDuplicate", isDuplicate,
+                "duplicateOfId", duplicateOfId ?: "",
+                "duplicateSimilarity", duplicateSimilarity
+            )
+            .await()
+    }
+
+    // ─────────────────────────────────────────────
+    // DASHBOARD: GET SORTED INCIDENTS (with SOS priority)
+    // ─────────────────────────────────────────────
+    suspend fun getIncidentsSorted(sortBy: String = "sos"): Result<List<Incident>> =
+        runCatching {
+            val incidents = db.collection(Constants.INCIDENTS_COLLECTION)
+                .limit(50)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { it.toObject(Incident::class.java) }
+
+            when (sortBy) {
+                "sos" -> incidents.sortedWith(compareBy<Incident> { !it.isSos }
+                    .thenBy { it.fraudScore > 70 }
+                    .thenBy { !it.isDuplicate })
+                "fraud" -> incidents.sortedByDescending { it.fraudScore }
+                "confidence" -> incidents.sortedByDescending { it.aiConfidence }
+                else -> incidents
+            }
+        }
 }

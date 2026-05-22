@@ -20,7 +20,8 @@ class DashboardViewModel(
     init { loadIncidents() }
 
     fun loadIncidents() = viewModelScope.launch {
-        repo.getIncidents().onSuccess { _incidents.value = it }
+        // Load with SOS priority sorting
+        repo.getIncidentsSorted("sos").onSuccess { _incidents.value = it }
     }
 
     fun updateStatus(incidentId: String, status: IncidentStatus) = viewModelScope.launch {
@@ -31,6 +32,20 @@ class DashboardViewModel(
         return _incidents.value.filter { incident ->
             (type == null || incident.type == type) &&
                     (status == null || incident.status == status)
+        }
+    }
+
+    fun sortedIncidents(sortBy: String = "sos"): List<Incident> {
+        return when (sortBy) {
+            "sos" -> _incidents.value.sortedWith(
+                compareBy<Incident> { !it.isSos }
+                    .thenBy { it.fraudScore > 70 }
+                    .thenBy { !it.isDuplicate }
+            )
+            "fraud" -> _incidents.value.sortedByDescending { it.fraudScore }
+            "confidence" -> _incidents.value.sortedByDescending { it.aiConfidence }
+            "newest" -> _incidents.value.sortedByDescending { it.timestamp.toDate().time }
+            else -> _incidents.value
         }
     }
 }
